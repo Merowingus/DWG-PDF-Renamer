@@ -1,20 +1,29 @@
-DWG + PDF Renamer — установщик
-================================
+DWG + PDF Renamer: installer (optional)
+=======================================
 
-1) Соберите exe из корня репозитория:
-   pip install -r requirements-build.txt
-   powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
+Most people do not need an installer: the portable zip in the latest release
+runs without one. These steps are for building an installer yourself.
 
-2) Установщик Windows — один файл для пользователя:
-   Откройте DWG+PDFRenamer.iss в Inno Setup и скомпилируйте.
-   Результат: только Output\DWG+PDFRenamer-Setup.exe (самодостаточный установщик).
+First build the app, from the project root:
+  pip install -r requirements-build.txt
+  powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
+Result: Portable\DWG+PDFRenamer.exe
 
-3) Без Inno Setup — только ярлык в меню «Пуск»:
-   powershell -ExecutionPolicy Bypass -File installer\install_local.ps1
 
-Publisher: Merowingus (installer / exe properties). Extra info: ℹ in the app header.
+Option A: installer in one .exe file
+------------------------------------
+1. Install Inno Setup 6 (free): https://jrsoftware.org/isdl.php
+2. Open installer\DWG+PDFRenamer.iss in Inno Setup and press F9 (Compile),
+   or run compile_installer.bat from the project root.
+3. Result: Output\DWG+PDFRenamer-Setup.exe
 
-Icon designed by juicy_fish
 
-Note: "Version info" in Explorer (Details) is not a cryptographic signature.
-Authenticode signing requires a purchased certificate and SignTool (optional Inno [Setup] SignTool).
+Option B: Start menu shortcut, without Inno Setup
+-------------------------------------------------
+  powershell -ExecutionPolicy Bypass -File installer\install_local.ps1
+This copies the app to %LOCALAPPDATA%\Programs\DWG+PDFRenamer and adds a
+Start menu shortcut.
+
+
+Note: the publisher name in the file properties is not a digital signature.
+Signing needs a code-signing certificate and SignTool.

@@ -1,107 +1,71 @@
 # DWG + PDF Renamer
 
-Программа переименовывает файлы **DWG** и **PDF** по данным из таблицы листов набора (sheet set). Источник данных — экспорт из **SSMPropEditor** в формате **Excel .xls**. **AutoCAD при работе программы не нужен.**
+A free Windows app that renames **DWG** and **PDF** drawings in one run. It takes the sheet numbers, titles and revisions from a sheet list exported from **SSMPropEditor** (Excel `.xls`). **AutoCAD is not needed** to run it.
 
----
+## Download
 
-## Что понадобится
+1. Get **`DWG+PDFRenamer-portable.zip`** from the [latest release](https://github.com/Merowingus/DWG-PDF-Renamer/releases/latest).
+2. Unzip it and run **`DWG+PDFRenamer.exe`**. There is nothing to install, and Python is not needed.
 
-- **Windows** (программа рассчитана на эту ОС).
+The app is not code-signed yet, so Windows may show an "unknown publisher" warning. You can compare your download with `SHA256SUMS.txt` in the release.
 
-Дальше возможны **два варианта**:
+## Prepare the sheet list
 
-| Вариант | Что нужно на компьютере |
-|---------|-------------------------|
-| **Рекомендуется** | Только готовый **`DWG+PDFRenamer.exe`** (отдельно Python не нужен). |
-| **Из исходников** | **Python 3.x** в PATH и библиотека **xlrd** (см. ниже). |
+1. Open your sheet set (`.dst`) in [SSMPropEditor](https://www.jtbworld.com/ssmpropeditor), a separate program by JTB World.
+2. Choose **Export → Export Sheet Data To Excel File**.
+3. Save the `.xls` file. The app reads the sheet numbers, titles, revisions and file names from it.
 
-Иконка приложения (PNG в корне проекта → `assets\app_icon.ico`) в **заголовке окна** и на **ярлыке** после установки. У самого файла **`.bat` Windows не меняет значок** — для красивой иконки в меню «Пуск» используйте **установщик** или ярлык на **`.exe`**.
+## Use the app
 
----
+### Folders
 
-## Установка «всё в одном» (без Python для пользователя)
+Pick every path with its **Browse...** button.
 
-**Готового `DWG+PDFRenamer-Setup.exe` в проекте нет** — установщик вы собираете сами. Пошагово: **`installer\КАК_СОБРАТЬ_УСТАНОВЩИК.txt`**.
+| Field | What it is for |
+|-------|----------------|
+| **Sheet Set Export (.xls)** | The file exported from SSMPropEditor. |
+| **DWG Source** | The folder with the original `.dwg` files. |
+| **DWG Destination** | Where the result goes. If set, files are **copied** there under the new name and the originals stay unchanged. If empty, files are **renamed in place**. |
+| **PDF Source** / **PDF Destination** | The same for `.pdf` files. |
 
-1. Соберите программу: `powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1` → **`Portable\DWG+PDFRenamer.exe`**.
-2. Установите [Inno Setup 6](https://jrsoftware.org/isdl.php), откройте **`installer\DWG+PDFRenamer.iss`**, нажмите **F9** (Compile). Либо **`compile_installer.bat`** в корне проекта (если Inno уже установлен).
-3. Установщик появится как **`Output\DWG+PDFRenamer-Setup.exe`**.
+Destination folders must already exist. The app does not create them.
 
-**Без установщика:** запускайте **`Portable\DWG+PDFRenamer.exe`** или **`DWG+PDFRenamer.bat`** в той же папке (bat при наличии рядом **exe** запускает его без Python).
+### Rename pattern
 
-**Только ярлык в меню «Пуск»:** после шага 1 — **`installer\install_local.ps1`**.
+- **Available fields** are on the left: sheet number, name, sheet title, revision and revision date. The fields used in the **file name** are on the right.
+- The order from top to bottom on the right is the order from left to right in the file name.
+- **Add →**, **← Remove**, **↑ Up** and **↓ Down** change the fields and their order.
+- **Separator** goes between the parts exactly as you type it. The default is one space. If it is empty, the parts are joined with nothing between them.
 
----
+### Preview, then run
 
-## Запуск с установленным Python (разработка / без exe)
+1. Leave **Preview only (no file changes)** on and click **Run**. The log shows every new name, and no file is touched.
+2. When the names look right, turn the preview off and click **Run** again.
 
-- **Python 3.x** (команда `python` в PATH).
-- **xlrd** — ставится из `requirements.txt`.
+If a DWG or PDF is not found, the log says so and the app continues with the next one. A summary appears at the end.
 
----
+File names cannot contain `\ / : * ? " < > |`. If your sheet data has these characters, correct the data or change the pattern.
 
-## Подготовка данных (один раз перед переименованием)
+## Run from source
 
-1. Откройте **SSMPropEditor** и загрузите нужный файл набора листов **.dst**.
-2. Выполните экспорт: **Export → Export Sheet Data To Excel File**.
-3. Сохраните файл **.xls** (обычно рядом с **.dst**). Этот файл программа будет читать как список листов: номера, названия, ревизии, имена файлов и т.д.
-
----
-
-## Запуск программы
-
-**Если есть `DWG+PDFRenamer.exe`:** запустите его двойным щелчком или через **`DWG+PDFRenamer.bat`** (bat сначала ищет exe в своей папке).
-
-**Если Python и нет exe:** дважды щёлкните **`DWG+PDFRenamer.bat`** — при первом запуске подтянется `requirements.txt`. Либо вручную:
+You need Python 3 on Windows.
 
 ```text
 pip install -r requirements.txt
 python rename_drawings.py
 ```
 
-**Сборка exe у разработчика:** `pip install -r requirements-build.txt`, затем PowerShell: `.\scripts\build_exe.ps1`.
+`DWG+PDFRenamer.bat` does the same with a double-click. If `DWG+PDFRenamer.exe` is in the same folder, it starts that instead.
+
+## Build the exe
+
+```text
+pip install -r requirements-build.txt
+powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
+```
+
+The result is `Portable\DWG+PDFRenamer.exe`. To build an optional Windows installer, see [installer/README.txt](installer/README.txt).
 
 ---
 
-## Как пользоваться окном программы
-
-### Папки
-
-| Поле | Назначение |
-|------|------------|
-| **Sheet Set Export (.xls)** | Файл экспорта из SSMPropEditor. |
-| **DWG Source** | Папка, где лежат исходные **.dwg**. |
-| **DWG Destination** | Куда положить результат. Если **пусто** — файл **переименовывается на месте** (в исходной папке). Если папка указана — файл **копируется** под новым именем (исходный **.dwg** не изменяется). |
-| **PDF Source** / **PDF Destination** | То же для **.pdf**. |
-
-Папки назначения (**Destination**) должны **уже существовать** — программа их не создаёт.
-
-Все пути задаются через кнопки **Browse…** (не вводятся вручную длинными строками).
-
-### Шаблон имени (Rename pattern)
-
-- Слева список **доступных полей**, справа — **выбранные**. Порядок в правом списке **сверху вниз** задаёт порядок **частей имени файла слева направо**.
-- Кнопки **Add →**, **← Remove**, **↑**, **↓** меняют состав и порядок полей.
-- **Separator** — символы **между** частями имени. В поле используется **ровно то, что вы ввели**: один пробел по умолчанию; можно указать, например, `_` или ` - `. Если поле **разделителя пустое**, части имени **склеиваются без промежутка**.
-- Доступные поля соответствуют колонкам экспорта (Sheet number, Sheet title, Revision, Name, Revision date и т.д., в зависимости от того, что есть в **.xls**).
-
-### Режим предпросмотра
-
-Включите **Preview only (no file changes)** — в логе будет показано, **как** будут переименованы файлы, **без** изменения файлов на диске. Снимите галочку, когда всё проверите, чтобы выполнить реальное переименование или копирование.
-
-### Кнопка Run
-
-Запускает обработку. Внизу окна — **лог**; в конце появится краткая сводка. Если для какого-то листа не найден **PDF**, в логе будет отметка о пропуске, обработка остальных продолжается.
-
----
-
-## Важно
-
-- Исходные файлы в **Source** не удаляются: при указанной папке назначения выполняется **копирование**; при пустом Destination — **переименование на месте**.
-- Имя файла на диске не должно содержать запрещённых в Windows символов (`\ / : * ? " < > |`) — при необходимости поправьте данные в таблице или шаблоне.
-
----
-
-*Icon designed by juicy_fish*
-
-**Издатель:** Merowingus (свойства установщика и `DWG+PDFRenamer.exe`, параметры приложения в Windows). Расширенный текст — по значку **ℹ** справа в синей полоске; в системной строке заголовка окна — только имя программы, без имени издателя.
+Publisher: Merowingus. Icon designed by juicy_fish.
