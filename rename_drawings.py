@@ -12,7 +12,7 @@ from pathlib import Path
 
 try:
     import tkinter as tk
-    from tkinter import filedialog, messagebox, scrolledtext
+    from tkinter import filedialog, messagebox, scrolledtext, ttk
 except ImportError:
     print("ERROR: tkinter is not available.")
     sys.exit(1)
@@ -44,10 +44,22 @@ def _apply_window_icon(root: "tk.Tk") -> None:
 
 # === Constants === #
 
-HEADER_BG = "#1e3a5f"
-HEADER_FG = "white"
-LOG_FONT = ("Consolas", 9)
-WIN_MIN = (640, 560)
+# Merowingus Studio palette (same tokens as merowingus.com).
+MIDNIGHT = "#011631"
+PAGE_BG = "#F4F8FB"
+CARD_BG = "#FFFFFF"
+TINT = "#EFF8FC"
+SELECT_BG = "#DCEFFA"
+MUTED = "#4A5A6E"
+SUCCESS = "#0B7A3E"
+DANGER = "#C2410C"
+HEADER_H = 104
+UI_FONT = ("Segoe UI", 10)
+UI_BOLD = ("Segoe UI Semibold", 10)
+EYEBROW_FONT = ("Consolas", 9)
+LOG_FONT = ("Consolas", 10)
+WIN_SIZE = (860, 900)
+WIN_MIN = (760, 720)
 # Unicode INFORMATION SOURCE — info "i" in title bar (not the window title string).
 INFO_BTN_CHAR = "\u2139"
 
@@ -299,7 +311,12 @@ class DrawingRenamerApp:
         self.root.title("DWG + PDF Renamer")
         self.root.wm_title("DWG + PDF Renamer")
         _apply_window_icon(self.root)
+        self.root.configure(bg=PAGE_BG)
         self.root.minsize(*WIN_MIN)
+        height = min(WIN_SIZE[1], max(WIN_MIN[1], self.root.winfo_screenheight() - 90))
+        self.root.geometry(f"{WIN_SIZE[0]}x{height}")
+        self._img: dict[str, tk.PhotoImage] = {}
+        self._init_style()
 
         self.var_xls = tk.StringVar()
         self.var_dwg_src = tk.StringVar()
@@ -315,153 +332,210 @@ class DrawingRenamerApp:
         self._refresh_naming_lists()
         self._update_name_preview()
 
-    def _build_ui(self) -> None:
-        header = tk.Frame(self.root, bg=HEADER_BG, padx=12, pady=10)
-        header.pack(fill=tk.X)
-        header_row = tk.Frame(header, bg=HEADER_BG)
-        header_row.pack(fill=tk.X)
-        # Pack info control first (RIGHT) so it is never clipped; then title expands on the left.
-        tk.Button(
-            header_row,
+    def _init_style(self) -> None:
+        for name in (
+            "card", "btn", "btn_hover", "btn_press", "run", "run_hover", "run_press",
+            "entry", "entry_focus", "tint",
+        ):
+            path = _resource_path("assets", "ui", f"{name}.png")
+            self._img[name] = tk.PhotoImage(master=self.root, file=str(path))
+        for name in ("header_bg", "header_gear"):
+            path = _resource_path("assets", f"{name}.png")
+            self._img[name] = tk.PhotoImage(master=self.root, file=str(path))
+
+        st = ttk.Style(self.root)
+        img = self._img
+        st.element_create("Card.bg", "image", img["card"], border=12, padding=1, sticky="nsew")
+        st.element_create("Tint.bg", "image", img["tint"], border=8, padding=1, sticky="nsew")
+        st.element_create(
+            "Field.bg", "image", img["entry"], ("focus", img["entry_focus"]),
+            border=8, padding=1, sticky="nsew",
+        )
+        for prefix in ("btn", "run"):
+            st.element_create(
+                f"{prefix}.bg", "image", img[prefix],
+                ("pressed", img[f"{prefix}_press"]),
+                ("active", img[f"{prefix}_hover"]),
+                ("focus", img[f"{prefix}_hover"]),
+                border=8, padding=1, sticky="nsew",
+            )
+        st.layout("Card.TFrame", [("Card.bg", {"sticky": "nsew"})])
+        st.layout("Field.TFrame", [("Field.bg", {"sticky": "nsew"})])
+        st.layout("Tint.TLabel", [("Tint.bg", {"sticky": "nsew", "children": [
+            ("Label.padding", {"sticky": "nsew", "children": [
+                ("Label.label", {"sticky": "nsew"})]})]})])
+        st.layout("Field.TEntry", [("Field.bg", {"sticky": "nsew", "children": [
+            ("Entry.padding", {"sticky": "nsew", "children": [
+                ("Entry.textarea", {"sticky": "nsew"})]})]})])
+        for style, prefix, bg, fg in (
+            ("Card.TButton", "btn", CARD_BG, MIDNIGHT),
+            ("Page.TButton", "btn", PAGE_BG, MIDNIGHT),
+            ("Run.TButton", "run", PAGE_BG, "white"),
+        ):
+            st.layout(style, [(f"{prefix}.bg", {"sticky": "nsew", "children": [
+                ("Button.padding", {"sticky": "nsew", "children": [
+                    ("Button.label", {"sticky": "nsew"})]})]})])
+            st.configure(
+                style, background=bg, foreground=fg, font=UI_BOLD,
+                padding=(12, 6), anchor="center",
+            )
+            st.map(style, foreground=[("disabled", MUTED)], background=[])
+        st.configure("Run.TButton", padding=(26, 9))
+        st.configure("Page.TButton", padding=(14, 9))
+        st.configure("Card.TFrame", background=PAGE_BG)
+        st.configure("Field.TFrame", background=CARD_BG)
+        st.configure("Tint.TLabel", background=CARD_BG, foreground=MIDNIGHT,
+                     font=LOG_FONT, padding=(10, 7))
+        st.configure("Field.TEntry", background=CARD_BG, foreground=MIDNIGHT,
+                     padding=(8, 6))
+        st.configure("Page.TCheckbutton", background=PAGE_BG, foreground=MIDNIGHT,
+                     font=UI_FONT)
+
+    def _build_header(self) -> None:
+        cv = tk.Canvas(self.root, height=HEADER_H, bg=MIDNIGHT, highlightthickness=0, bd=0)
+        cv.pack(fill=tk.X)
+        cv.create_image(0, 0, image=self._img["header_bg"], anchor=tk.NW)
+        gear = cv.create_image(0, 2, image=self._img["header_gear"], anchor=tk.NE)
+        info = tk.Button(
+            cv,
             text=INFO_BTN_CHAR,
-            font=("Segoe UI", 12),
-            bg="#2d5080",
-            fg=HEADER_FG,
-            activebackground="#3d6a9a",
-            activeforeground=HEADER_FG,
+            font=("Segoe UI", 13),
+            bg="#0E2D44",
+            fg="#EAF3FA",
+            activebackground="#1F4159",
+            activeforeground="white",
             relief=tk.FLAT,
-            padx=8,
-            pady=2,
+            bd=0,
             cursor="hand2",
             command=self._show_about,
-        ).pack(side=tk.RIGHT, anchor=tk.E)
+        )
+        info_id = cv.create_window(0, 50, window=info, anchor=tk.E, width=40, height=40)
+
+        def place(event: "tk.Event") -> None:
+            cv.coords(gear, event.width - 76, 2)
+            cv.coords(info_id, event.width - 18, 50)
+
+        cv.bind("<Configure>", place)
+
+    def _card(self, title: str, **pack) -> tk.Frame:
+        outer = ttk.Frame(self.root, style="Card.TFrame", padding=(14, 10, 14, 12))
+        outer.pack(padx=16, **pack)
         tk.Label(
-            header_row,
-            text="DWG + PDF Renamer",
-            bg=HEADER_BG,
-            fg=HEADER_FG,
-            font=("Segoe UI", 12, "bold"),
-        ).pack(side=tk.LEFT, fill=tk.X, expand=True, anchor=tk.W)
+            outer, text=f"// {title}", bg=CARD_BG, fg=MUTED, font=EYEBROW_FONT,
+        ).pack(anchor=tk.W, pady=(0, 4))
+        body = tk.Frame(outer, bg=CARD_BG)
+        body.pack(fill=tk.BOTH, expand=True)
+        return body
 
-        folders = tk.LabelFrame(self.root, text="Folders", padx=8, pady=8)
-        folders.pack(fill=tk.X, padx=8, pady=6)
+    def _listbox(self, parent: tk.Widget, title: str, column: int) -> tk.Listbox:
+        col = tk.Frame(parent, bg=CARD_BG)
+        col.grid(row=0, column=column, sticky="nsew")
+        tk.Label(col, text=title, bg=CARD_BG, fg=MUTED, font=("Segoe UI", 9)).pack(
+            anchor=tk.W
+        )
+        field = ttk.Frame(col, style="Field.TFrame", padding=5)
+        field.pack(fill=tk.BOTH, expand=True)
+        box = tk.Listbox(
+            field, height=4, font=UI_FONT, exportselection=False, relief=tk.FLAT, bd=0,
+            highlightthickness=0, activestyle="none", bg=CARD_BG, fg=MIDNIGHT,
+            selectbackground=SELECT_BG, selectforeground=MIDNIGHT,
+        )
+        box.pack(fill=tk.BOTH, expand=True)
+        box.bind("<FocusIn>", lambda e: field.state(["focus"]))
+        box.bind("<FocusOut>", lambda e: field.state(["!focus"]))
+        return box
 
-        self._row_browse(
-            folders, "Sheet Set Export (.xls):", self.var_xls, self.browse_xls, 0
-        )
-        ttk_sep = tk.Frame(folders, height=1, bg="#cccccc")
-        ttk_sep.grid(row=1, column=0, columnspan=3, sticky="ew", pady=6)
+    def _build_ui(self) -> None:
+        self._build_header()
 
+        folders = self._card("FOLDERS", fill=tk.X, pady=(12, 0))
         self._row_browse(
-            folders, "DWG Source:", self.var_dwg_src, self.browse_dwg_src, 2
+            folders, "Sheet Set Export (.xls)", self.var_xls, self.browse_xls, 0
         )
         self._row_browse(
-            folders, "DWG Destination:", self.var_dwg_dst, self.browse_dwg_dst, 3
-        )
-        ttk_sep2 = tk.Frame(folders, height=1, bg="#cccccc")
-        ttk_sep2.grid(row=4, column=0, columnspan=3, sticky="ew", pady=6)
-
-        self._row_browse(
-            folders, "PDF Source:", self.var_pdf_src, self.browse_pdf_src, 5
+            folders, "DWG Source", self.var_dwg_src, self.browse_dwg_src, 1
         )
         self._row_browse(
-            folders, "PDF Destination:", self.var_pdf_dst, self.browse_pdf_dst, 6
+            folders, "DWG Destination", self.var_dwg_dst, self.browse_dwg_dst, 2
+        )
+        self._row_browse(
+            folders, "PDF Source", self.var_pdf_src, self.browse_pdf_src, 3
+        )
+        self._row_browse(
+            folders, "PDF Destination", self.var_pdf_dst, self.browse_pdf_dst, 4
         )
         folders.columnconfigure(1, weight=1)
 
-        naming = tk.LabelFrame(self.root, text="Rename pattern", padx=8, pady=8)
-        naming.pack(fill=tk.X, padx=8, pady=4)
-
-        hint = tk.Label(
-            naming,
-            text="Left: available. Right: order in filename (top first). "
-            "Separator uses exactly what you type — empty = no separator; "
-            "default is one space.",
-            font=("Segoe UI", 8),
-            fg="#555555",
-        )
-        hint.pack(anchor=tk.W, pady=(0, 4))
-
-        inner = tk.Frame(naming)
+        naming = self._card("RENAME PATTERN", fill=tk.X, pady=(10, 0))
+        inner = tk.Frame(naming, bg=CARD_BG)
         inner.pack(fill=tk.X)
-
-        lf_avail = tk.LabelFrame(inner, text="Available fields", padx=4, pady=4)
-        lf_avail.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        self.list_avail = tk.Listbox(lf_avail, height=6, font=LOG_FONT, exportselection=False)
-        self.list_avail.pack(fill=tk.BOTH, expand=True)
+        inner.columnconfigure(0, weight=1, uniform="lists")
+        inner.columnconfigure(2, weight=1, uniform="lists")
+        self.list_avail = self._listbox(inner, "Available fields", 0)
         self.list_avail.bind("<Double-Button-1>", lambda e: self._add_field())
 
-        btn_col = tk.Frame(inner, padx=4)
-        btn_col.pack(side=tk.LEFT, fill=tk.Y)
-        tk.Button(btn_col, text="Add →", width=10, command=self._add_field).pack(
-            pady=2
-        )
-        tk.Button(btn_col, text="← Remove", width=10, command=self._remove_field).pack(
-            pady=2
-        )
-        tk.Button(btn_col, text="↑ Up", width=10, command=self._move_up).pack(pady=2)
-        tk.Button(btn_col, text="↓ Down", width=10, command=self._move_down).pack(
-            pady=2
-        )
+        btn_grid = tk.Frame(inner, bg=CARD_BG)
+        btn_grid.grid(row=0, column=1, padx=10)
+        for i, (text, cmd) in enumerate((
+            ("Add →", self._add_field),
+            ("← Remove", self._remove_field),
+            ("↑ Up", self._move_up),
+            ("↓ Down", self._move_down),
+        )):
+            ttk.Button(btn_grid, text=text, width=9, style="Card.TButton", command=cmd).grid(
+                row=i // 2, column=i % 2, padx=3, pady=3
+            )
 
-        lf_sel = tk.LabelFrame(
-            inner,
-            text="Selected fields (top → bottom = order in filename)",
-            padx=4,
-            pady=4,
-        )
-        lf_sel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        self.list_sel = tk.Listbox(lf_sel, height=6, font=LOG_FONT, exportselection=False)
-        self.list_sel.pack(fill=tk.BOTH, expand=True)
+        self.list_sel = self._listbox(inner, "File name (top to bottom)", 2)
         self.list_sel.bind("<Double-Button-1>", lambda e: self._remove_field())
 
-        self.lbl_name_preview = tk.Label(
-            naming,
-            text="",
-            font=LOG_FONT,
-            fg="#333333",
-            wraplength=600,
-            justify=tk.LEFT,
+        sep_row = tk.Frame(naming, bg=CARD_BG)
+        sep_row.pack(fill=tk.X, pady=(8, 0))
+        tk.Label(sep_row, text="Separator", bg=CARD_BG, fg=MIDNIGHT, font=UI_FONT).pack(
+            side=tk.LEFT
         )
-
-        sep_row = tk.Frame(naming)
-        sep_row.pack(fill=tk.X, pady=(8, 4))
-        tk.Label(sep_row, text="Separator:").pack(side=tk.LEFT)
-        ent_sep = tk.Entry(sep_row, textvariable=self.var_sep, width=16)
-        ent_sep.pack(side=tk.LEFT, padx=6)
+        ent_sep = ttk.Entry(
+            sep_row, textvariable=self.var_sep, width=6, style="Field.TEntry", font=UI_FONT
+        )
+        ent_sep.pack(side=tk.LEFT, padx=8)
         ent_sep.bind("<KeyRelease>", lambda e: self._update_name_preview())
+        self.lbl_name_preview = ttk.Label(sep_row, text="", style="Tint.TLabel")
+        self.lbl_name_preview.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.var_sep.trace_add("write", lambda *a: self._update_name_preview())
         self.var_sep.set(" ")
         ent_sep.icursor(1)
 
-        self.lbl_name_preview.pack(anchor=tk.W, pady=(4, 0))
-
-        opts = tk.LabelFrame(self.root, text="Options", padx=8, pady=6)
-        opts.pack(fill=tk.X, padx=8, pady=4)
-        tk.Checkbutton(
-            opts,
-            text="Preview only (no file changes)",
-            variable=self.var_preview,
-        ).pack(anchor=tk.W)
-
-        btns = tk.Frame(self.root, padx=8, pady=6)
-        btns.pack(fill=tk.X)
-        tk.Button(btns, text="Run", width=12, command=self.run_task).pack(
+        btns = tk.Frame(self.root, bg=PAGE_BG)
+        btns.pack(fill=tk.X, padx=16, pady=10)
+        ttk.Button(btns, text="Run", style="Run.TButton", command=self.run_task).pack(
             side=tk.LEFT, padx=(0, 8)
         )
-        tk.Button(btns, text="Clear Log", width=12, command=self.clear_log).pack(
+        ttk.Button(btns, text="Clear Log", style="Page.TButton", command=self.clear_log).pack(
             side=tk.LEFT
         )
+        ttk.Checkbutton(
+            btns,
+            text="Preview only (no file changes)",
+            variable=self.var_preview,
+            style="Page.TCheckbutton",
+        ).pack(side=tk.RIGHT)
 
-        log_frame = tk.LabelFrame(self.root, text="Log", padx=4, pady=4)
-        log_frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=(4, 8))
+        log_body = self._card("LOG", fill=tk.BOTH, expand=True, pady=(0, 14))
         self.log = scrolledtext.ScrolledText(
-            log_frame,
-            height=18,
+            log_body,
+            height=5,
             font=LOG_FONT,
             state=tk.DISABLED,
             wrap=tk.WORD,
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=0,
+            bg=CARD_BG,
+            fg=MIDNIGHT,
+            spacing1=2,
         )
+        self.log.tag_configure("ok", foreground=SUCCESS)
+        self.log.tag_configure("bad", foreground=DANGER)
         self.log.pack(fill=tk.BOTH, expand=True)
 
     def _row_browse(
@@ -472,13 +546,14 @@ class DrawingRenamerApp:
         cmd,
         row: int,
     ) -> None:
-        tk.Label(parent, text=label, width=22, anchor=tk.W).grid(
-            row=row, column=0, sticky=tk.W, pady=2
+        tk.Label(
+            parent, text=label, width=20, anchor=tk.W, bg=CARD_BG, fg=MIDNIGHT, font=UI_FONT
+        ).grid(row=row, column=0, sticky=tk.W, pady=3)
+        ttk.Entry(parent, textvariable=var, style="Field.TEntry", font=UI_FONT).grid(
+            row=row, column=1, sticky="ew", padx=8, pady=3
         )
-        e = tk.Entry(parent, textvariable=var)
-        e.grid(row=row, column=1, sticky="ew", padx=4, pady=2)
-        tk.Button(parent, text="Browse…", width=10, command=cmd).grid(
-            row=row, column=2, pady=2
+        ttk.Button(parent, text="Browse…", style="Card.TButton", command=cmd).grid(
+            row=row, column=2, pady=3
         )
 
     def browse_xls(self) -> None:
@@ -514,7 +589,14 @@ class DrawingRenamerApp:
 
     def log_msg(self, line: str) -> None:
         self.log.configure(state=tk.NORMAL)
-        self.log.insert(tk.END, line + "\n")
+        tag = ""
+        if line.startswith("[OK]"):
+            tag = "ok"
+        elif line.startswith(("[ERROR]", "[SKIP]")):
+            tag = "bad"
+        head, sep, rest = line.partition("]") if tag else ("", "", line)
+        self.log.insert(tk.END, head + sep, tag)
+        self.log.insert(tk.END, rest + "\n")
         self.log.see(tk.END)
         self.log.configure(state=tk.DISABLED)
 
@@ -579,9 +661,9 @@ class DrawingRenamerApp:
         sep = self.var_sep.get()
         stem = build_stem_from_row(PREVIEW_EXAMPLE_ROW, self.selected_keys, sep)
         if not stem:
-            text = "Preview: (empty — add at least one field to Selected)"
+            text = "(empty: add at least one field)"
         else:
-            text = f"Preview: {stem}.dwg"
+            text = f"{stem}.dwg"
         self.lbl_name_preview.config(text=text)
 
     def _show_about(self) -> None:
