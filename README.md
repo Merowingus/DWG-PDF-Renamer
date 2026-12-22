@@ -2,6 +2,8 @@
 
 A free Windows app that renames **DWG** and **PDF** drawings in one run. It takes the sheet numbers, titles and revisions from a sheet list exported from **SSMPropEditor** (Excel `.xls`). **AutoCAD is not needed** to run it.
 
+![DWG + PDF Renamer window: folders, rename pattern and a preview log](docs/screenshot.png)
+
 ## Download
 
 1. Get **`DWG+PDFRenamer-portable.zip`** from the [latest release](https://github.com/Merowingus/DWG-PDF-Renamer/releases/latest).
