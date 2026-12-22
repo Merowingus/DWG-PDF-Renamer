@@ -668,7 +668,7 @@ class DrawingRenamerApp:
 
     def _show_about(self) -> None:
         messagebox.showinfo(
-            "О программе",
+            "About",
             "Designed and developed by Merowingus\n"
             "Icon designed by juicy_fish",
         )
@@ -724,7 +724,7 @@ class DrawingRenamerApp:
         if not self.selected_keys:
             messagebox.showerror(
                 "Naming format",
-                "Выберите хотя бы одно поле в списке Selected.",
+                "Add at least one field to the file name list.",
             )
             return
 
@@ -776,7 +776,7 @@ class DrawingRenamerApp:
             else:
                 self.log_msg(
                     f"[ERROR]   {_short_display(fn or '(no file name)')}.dwg — "
-                    f"DWG не найден в Source папке"
+                    f"DWG not found in the source folder"
                 )
                 dwg_skip += 1
 
@@ -797,19 +797,20 @@ class DrawingRenamerApp:
             else:
                 self.log_msg(
                     f"[SKIP]    {_short_display(fn or '(no file name)')}.pdf — "
-                    f"PDF не найден, пропускаем"
+                    f"PDF not found, skipped"
                 )
                 pdf_skip += 1
 
+        done = "to rename" if preview else "renamed"
         summary = (
-            f"Обработано: {total} листов\n"
-            f"DWG: {dwg_ok} переименовано, {dwg_skip} пропущено\n"
-            f"PDF: {pdf_ok} переименовано, {pdf_skip} пропущено"
+            f"Sheets processed: {total}\n"
+            f"DWG: {dwg_ok} {done}, {dwg_skip} skipped\n"
+            f"PDF: {pdf_ok} {done}, {pdf_skip} skipped"
         )
         if preview:
-            summary = "ПРЕДПРОСМОТР — файлы не изменялись\n\n" + summary
+            summary = "PREVIEW: no files were changed\n\n" + summary
 
-        messagebox.showinfo("Готово", summary)
+        messagebox.showinfo("Done", summary)
 
     def run(self) -> None:
         self.root.mainloop()

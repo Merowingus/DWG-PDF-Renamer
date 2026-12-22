@@ -1,8 +1,9 @@
-DWG + PDF Renamer — установка
-
-Издатель: Merowingus.
-Иконка: Icon designed by juicy_fish.
-
-Дополнительные сведения — в программе: значок «i» (информация) в правом верхнем углу заголовка.
-
-Далее следуйте шагам мастера установки.
+DWG + PDF Renamer: setup
+
+Publisher: Merowingus.
+
+Icon designed by juicy_fish.
+
+More information is in the app: click the “i” button at the top right of the header.
+
+Follow the setup wizard to continue.
