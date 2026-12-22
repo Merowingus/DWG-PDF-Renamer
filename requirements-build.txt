@@ -1,0 +1,4 @@
+# For maintainers: icon + standalone .exe (see scripts/build_exe.ps1)
+pillow>=10.0.0
+pyinstaller>=6.0.0
+-r requirements.txt

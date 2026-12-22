@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+build/
+dist/
+Output/
+.claude/settings.local.json
+release/
+*.exe
+# Internal notes and generated build files: local only
+.claude/
+CLAUDE.md
+Handoff.md
+Progress.md
+Roadmap.md
+*.spec

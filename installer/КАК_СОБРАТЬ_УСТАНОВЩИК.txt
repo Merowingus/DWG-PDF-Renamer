@@ -1,0 +1,39 @@
+Как получить файл DWG+PDFRenamer-Setup.exe
+==========================================
+
+Готового установщика в архиве проекта НЕТ — его нужно один раз собрать у себя на ПК.
+
+Перед этим должна существовать программа:
+  Portable\DWG+PDFRenamer.exe
+Соберите её:
+  powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
+
+
+Вариант A — Inno Setup (полноценный установщик, один .exe)
+------------------------------------------------------------
+1. Установите Inno Setup 6 (бесплатно):
+   https://jrsoftware.org/isdl.php
+
+2. Откройте в Inno Setup Compiler файл:
+   installer\DWG+PDFRenamer.iss
+
+3. Меню: Build → Compile (или клавиша F9).
+
+4. Готовый установщик появится здесь:
+   Output\DWG+PDFRenamer-Setup.exe
+   (папка Output — в корне проекта AutomationAI, рядом с README.md)
+
+Этот один файл можно раздавать пользователям.
+
+
+Вариант B — без установщика
+-----------------------------
+Просто запускайте программу:
+  Portable\DWG+PDFRenamer.exe
+или дважды щёлкните Portable\DWG+PDFRenamer.bat
+
+
+Вариант C — ярлык в меню «Пуск» без Inno Setup
+-----------------------------------------------
+После сборки Portable\DWG+PDFRenamer.exe выполните:
+  powershell -ExecutionPolicy Bypass -File installer\install_local.ps1
